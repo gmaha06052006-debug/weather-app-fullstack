@@ -9,6 +9,10 @@ const router = Router();
 router.use(apiKeyAuth);
 router.use(apiLimiter);
 
+// Specific sub-paths first to avoid conflict if we had wildcards (though we don't here)
+router.get('/weather/air_quality', WeatherController.getAirQuality);
+router.get('/weather/search', WeatherController.searchCities);
+
 router.get('/weather', WeatherController.getWeather);
 router.get('/forecast/daily', WeatherController.getForecast);
 

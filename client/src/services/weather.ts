@@ -15,8 +15,23 @@ export const weatherService = {
         return response.data;
     },
 
+    getCurrentWeatherByCoords: async (lat: number, lon: number) => {
+        const response = await api.get(`/weather?lat=${lat}&lon=${lon}`);
+        return response.data;
+    },
+
     getForecast: async (city: string) => {
         const response = await api.get(`/forecast/daily?city=${city}&days=3`);
+        return response.data;
+    },
+
+    getAirQuality: async (lat: number, lon: number) => {
+        const response = await api.get(`/weather/air_quality?lat=${lat}&lon=${lon}`);
+        return response.data;
+    },
+
+    searchCities: async (query: string) => {
+        const response = await api.get(`/weather/search?query=${query}`);
         return response.data;
     }
 };

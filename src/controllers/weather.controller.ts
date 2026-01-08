@@ -43,4 +43,38 @@ export class WeatherController {
             res.status(500).json({ error: 'Error fetching forecast', message: error.message });
         }
     }
+
+    // GET /weather/air_quality?lat=<lat>&lon=<lon>
+    static async getAirQuality(req: Request, res: Response) {
+        const { lat, lon } = req.query;
+
+        if (!lat || !lon) {
+            res.status(400).json({ error: 'Bad Request', message: 'Latitude and Longitude required' });
+            return;
+        }
+
+        try {
+            const data = await weatherService.getAirQuality(Number(lat), Number(lon));
+            res.json(data);
+        } catch (error: any) {
+            res.status(500).json({ error: 'Error fetching AQI', message: error.message });
+        }
+    }
+
+    // GET /weather/search?query=<query>
+    static async searchCities(req: Request, res: Response) {
+        const { query } = req.query;
+
+        if (!query) {
+            res.status(400).json({ error: 'Bad Request', message: 'Query string required' });
+            return;
+        }
+
+        try {
+            const data = await weatherService.searchCities(String(query));
+            res.json(data);
+        } catch (error: any) {
+            res.status(500).json({ error: 'Error searching cities', message: error.message });
+        }
+    }
 }

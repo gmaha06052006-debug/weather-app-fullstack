@@ -14,6 +14,21 @@ interface WeatherData {
     description: string;
 }
 
+interface AirQualityData {
+    aqi: number; // 1 = Good, 5 = Very Poor
+    co: number;
+    no2: number;
+    o3: number;
+}
+
+interface CitySearchResult {
+    name: string;
+    lat: number;
+    lon: number;
+    country: string;
+    state?: string;
+}
+
 export class WeatherService {
     private apiKey: string;
     private baseUrl: string = 'https://api.openweathermap.org/data/2.5';
@@ -125,6 +140,83 @@ export class WeatherService {
         } catch (error) {
             this.handleError(error);
             throw error;
+        }
+    }
+
+    // Fetch Air Quality
+    async getAirQuality(lat: number, lon: number): Promise<AirQualityData> {
+        const identifier = `${lat}_${lon}`;
+        const cacheKey = this.getCacheKey('aqi', identifier);
+        const cachedData = cache.get<AirQualityData>(cacheKey);
+
+        if (cachedData) {
+            return cachedData;
+        }
+
+        try {
+            const response = await axios.get(`${this.baseUrl}/air_pollution`, {
+                params: {
+                    lat,
+                    lon,
+                    appid: this.apiKey
+                }
+            });
+
+            const item = response.data.list[0];
+            const data: AirQualityData = {
+                aqi: item.main.aqi,
+                co: item.components.co,
+                no2: item.components.no2,
+                o3: item.components.o3
+            };
+
+            cache.set(cacheKey, data);
+            return data;
+        } catch (error) {
+            this.handleError(error);
+            throw error;
+        }
+    }
+
+    // Search Cities (Geocoding)
+    async searchCities(query: string): Promise<CitySearchResult[]> {
+        const cacheKey = this.getCacheKey('geo_search', query);
+        const cachedData = cache.get<CitySearchResult[]>(cacheKey);
+
+        if (cachedData) {
+            return cachedData;
+        }
+
+        try {
+            // Use the Geocoding API (it has a slightly different base URL structure usually, 
+            // but OpenWeatherMap often supports it under http://api.openweathermap.org/geo/1.0/direct)
+            // We need to be careful with the baseURL. The existing baseUrl is /data/2.5.
+            // We will construct the geo url separately.
+
+            const geoUrl = 'http://api.openweathermap.org/geo/1.0/direct';
+
+            const response = await axios.get(geoUrl, {
+                params: {
+                    q: query,
+                    limit: 5,
+                    appid: this.apiKey
+                }
+            });
+
+            const data: CitySearchResult[] = response.data.map((item: any) => ({
+                name: item.name,
+                lat: item.lat,
+                lon: item.lon,
+                country: item.country,
+                state: item.state
+            }));
+
+            cache.set(cacheKey, data);
+            return data;
+        } catch (error) {
+            // Geocoding errors shouldn't crash everything, return empty
+            console.error("Geocoding error:", error);
+            return [];
         }
     }
 
